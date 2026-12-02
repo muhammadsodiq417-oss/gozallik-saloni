@@ -1,0 +1,50 @@
+rules_version = '2';
+// Go‘zallik saloni: sayt hammaga ochiq o‘qiladi, o‘zgartirishni faqat salon egasi (admin) qiladi.
+// Mijoz faqat yangi bron yaratadi va boshqa mijozlarning ma’lumotini ko‘ra olmaydi.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ownerDoc() { return /databases/$(database)/documents/meta/owner; }
+    function isOwner() { return request.auth != null && exists(ownerDoc()) && get(ownerDoc()).data.uid == request.auth.uid; }
+    function str(v, max) { return v is string && v.size() <= max; }
+
+    // Birinchi ro‘yxatdan o‘tgan hisob — yagona admin (keyin o‘zgarmaydi)
+    match /meta/owner {
+      allow get: if true;
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['uid', 'at']) && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /settings/{id} { allow read: if true; allow write: if isOwner(); }
+    match /services/{id} { allow read: if true; allow write: if isOwner(); }
+    match /masters/{id}  { allow read: if true; allow write: if isOwner(); }
+    match /offers/{id}   { allow read: if true; allow write: if isOwner(); }
+    match /works/{id}    { allow read: if true; allow write: if isOwner(); }
+
+    // Bronlar: mijoz yaratadi (tekshiruv bilan), faqat admin ko‘radi va o‘zgartiradi
+    match /bookings/{id} {
+      allow read, update, delete: if isOwner();
+      allow create: if request.resource.data.keys().hasOnly(['svcIds', 'items', 'master', 'masterName', 'date', 'time', 'dur', 'sub', 'disc', 'total', 'name', 'phone', 'note', 'look', 'lang', 'at', 'status'])
+        && request.resource.data.status == 'yangi'
+        && request.resource.data.svcIds is list && request.resource.data.svcIds.size() > 0 && request.resource.data.svcIds.size() <= 15
+        && request.resource.data.items is list && request.resource.data.items.size() <= 15
+        && request.resource.data.date is string && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.time is string && request.resource.data.time.matches('^[0-9]{2}:[0-9]{2}$')
+        && request.resource.data.dur is int && request.resource.data.dur > 0 && request.resource.data.dur <= 960
+        && request.resource.data.total is int && request.resource.data.sub is int && request.resource.data.disc is int
+        && str(request.resource.data.name, 60) && request.resource.data.name.size() > 0
+        && request.resource.data.phone is string && request.resource.data.phone.matches('^[+]998[0-9]{9}$')
+        && str(request.resource.data.note, 300) && str(request.resource.data.look, 300)
+        && str(request.resource.data.master, 40) && str(request.resource.data.masterName, 60) && request.resource.data.lang in ['uz', 'ru'];
+    }
+    // Band vaqtlar: faqat sana, vaqt, davomiylik va stilist — shaxsiy ma’lumotsiz, hammaga ko‘rinadi
+    match /busy/{id} {
+      allow read: if true;
+      allow create: if isOwner() || (existsAfter(/databases/$(database)/documents/bookings/$(id))
+        && request.resource.data.keys().hasOnly(['date', 'time', 'dur', 'master'])
+        && request.resource.data.date == getAfter(/databases/$(database)/documents/bookings/$(id)).data.date
+        && request.resource.data.time == getAfter(/databases/$(database)/documents/bookings/$(id)).data.time
+        && request.resource.data.dur == getAfter(/databases/$(database)/documents/bookings/$(id)).data.dur
+        && request.resource.data.master == getAfter(/databases/$(database)/documents/bookings/$(id)).data.master);
+      allow update, delete: if isOwner();
+    }
+  }
+}

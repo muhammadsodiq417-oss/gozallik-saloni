@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go‘zallik saloni</title>
+<meta name="description" content="Go‘zallik saloni: soch, tirnoq, yuz parvarishi, makiyaj. Narxlar katalogi va onlayn yozilish.">
+<meta name="theme-color" content="#F7E3E7">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prata&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<div id="demo" class="demo" hidden></div>
+<header class="top" id="top">
+  <a class="brand" href="#" id="brand">Go‘zallik saloni</a>
+  <nav class="nav" aria-label="Bo‘limlar">
+    <a href="#katalog" data-t="navServices">Xizmatlar</a>
+    <a href="#stilistlar" data-t="navTeam">Stilistlar</a>
+    <a href="#ishlar" data-t="navWorks">Ishlarimiz</a>
+    <a href="#aloqa" data-t="navContact">Aloqa</a>
+  </nav>
+  <div class="lang" role="group" aria-label="Til">
+    <button type="button" data-lang="uz">UZ</button><button type="button" data-lang="ru">RU</button>
+  </div>
+  <a class="btn btn-sm" href="#yozilish" data-t="book">Yozilish</a>
+</header>
+
+<main>
+  <section class="hero" id="hero" aria-label="Salon">
+    <div class="hero-side hero-l" id="heroL"></div>
+    <div class="mirror" id="mirror">
+      <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+      <div class="glass">
+        <p class="kicker" id="heroTag">Go‘zallik saloni</p>
+        <h1 class="name" id="heroName">Go‘zallik saloni</h1>
+        <p class="about" id="heroAbout"></p>
+        <div class="hero-cta">
+          <a class="btn" href="#katalog" data-t="bookOnline">Onlayn yozilish</a>
+          <a class="btn btn-ghost" id="heroCall" href="#aloqa" data-t="call">Qo‘ng‘iroq qilish</a>
+        </div>
+      </div>
+    </div>
+    <div class="hero-side hero-r" id="heroR"></div>
+  </section>
+
+  <section class="band offers" id="takliflar" hidden>
+    <div class="wrap">
+      <h2 class="h2" data-t="offersTitle">Takliflar</h2>
+      <div class="offer-row" id="offers"></div>
+    </div>
+  </section>
+
+  <section class="band" id="katalog">
+    <div class="wrap">
+      <h2 class="h2" data-t="catalogTitle">Narxlar katalogi</h2>
+      <p class="lead" data-t="catalogLead"></p>
+    </div>
+    <div class="wrap cat-wrap">
+      <div class="cat-main">
+        <div class="chips" id="catTabs"></div>
+        <div id="catalog" class="catalog"></div>
+      </div>
+      <aside class="calc" id="calc" aria-live="polite">
+        <div class="calc-mirror" id="calcMirror"><div class="model" id="model"></div></div>
+        <p class="calc-cap" data-t="calcEmpty"></p>
+        <div class="calc-body" id="calcBody"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="band band-powder" id="ishlar" hidden>
+    <div class="wrap">
+      <h2 class="h2" data-t="worksTitle">Ishlarimiz</h2>
+      <div class="chips" id="workTabs"></div>
+      <div class="works" id="works"></div>
+    </div>
+  </section>
+
+  <section class="band" id="stilistlar" hidden>
+    <div class="wrap">
+      <h2 class="h2" data-t="teamTitle">Stilistlarimiz</h2>
+      <div class="team" id="team"></div>
+    </div>
+  </section>
+
+  <section class="band band-powder" id="yozilish">
+    <div class="wrap book-wrap">
+      <div class="book-main">
+        <h2 class="h2" data-t="bookTitle">Onlayn yozilish</h2>
+        <p class="lead" data-t="bookLead"></p>
+        <form id="bookForm" novalidate></form>
+      </div>
+      <aside class="book-sum" id="bookSum"></aside>
+    </div>
+  </section>
+
+  <section class="band contact" id="aloqa">
+    <div class="wrap">
+      <h2 class="h2" data-t="contactTitle">Bizni toping</h2>
+      <div class="contact-grid" id="contact"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in"><span id="footName"></span><a href="admin.html" class="foot-admin" data-t="admin">Admin</a></div>
+</footer>
+
+<div class="bar" id="bar" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog class="lightbox" id="lightbox"></dialog>
+
+<script type="module" src="js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Salon — admin panel</title>
+<meta name="theme-color" content="#2B1D23">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prata&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="adm">
+<div id="demo" class="demo" hidden>Demo rejim: ma’lumotlar faqat shu brauzerda saqlanadi. Firebase ulangach haqiqiy ishlaydi.</div>
+<header class="atop">
+  <b class="abrand" id="abrand">Admin panel</b>
+  <a class="btn btn-sm btn-ghost" href="index.html" target="_blank" rel="noopener">Saytni ochish</a>
+  <button type="button" class="btn btn-sm btn-ghost" id="logout" hidden>Chiqish</button>
+</header>
+<nav class="atabs" id="tabs" hidden aria-label="Bo‘limlar"></nav>
+<main class="amain" id="app"><p class="hint">Yuklanmoqda…</p></main>
+<dialog class="sheet" id="sheet"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>
