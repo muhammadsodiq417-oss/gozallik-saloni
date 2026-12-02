@@ -68,6 +68,15 @@ export function demoSeed() {
   };
 }
 
+// Bo‘sh Firebase bazasi uchun boshlang‘ich namuna: xizmatlar, trendlar, ish vaqti, takliflar (o‘chiq).
+// Salon nomi va stilistlarni admin o‘zi kiritadi; soxta bronlar qo‘shilmaydi.
+export function starterData() {
+  const d = demoSeed();
+  const { name, ...settings } = d.settings;
+  settings.trends = (settings.trends || []).map(({ count, total, ...t }) => ({ ...t, pct: 0 }));
+  return { settings, services: d.services, offers: d.offers.map((o) => ({ ...o, on: false })) };
+}
+
 // ---------------- DEMO ----------------
 function demoStore() {
   let state, canStore = true;
@@ -175,6 +184,14 @@ async function fbStore(cfg) {
     async saveSettings(s) { await F.setDoc(F.doc(db, 'settings', 'main'), strip(s), { merge: true }); },
     async save(col, id, data) { const d = strip({ ...data }); delete d.id; await F.setDoc(F.doc(db, col, id), d); },
     async remove(col, id) { await F.deleteDoc(F.doc(db, col, id)); },
+    async seedStarter() {
+      // alohida yozuvlar: qoidalardagi get()/exists() chegarasi (batchda 20 ta) oshib ketmasin
+      const s = starterData();
+      const jobs = [];
+      [['services', s.services], ['offers', s.offers]].forEach(([c, list]) => list.forEach((x) => { const d = strip(x); delete d.id; jobs.push(F.setDoc(F.doc(db, c, x.id), d)); }));
+      await Promise.all(jobs);
+      await F.setDoc(F.doc(db, 'settings', 'main'), strip(s.settings), { merge: true });
+    },
   };
 }
 

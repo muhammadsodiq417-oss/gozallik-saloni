@@ -52,6 +52,11 @@ function render() {
   if (!A.user || !A.owner) return renderLogin();
   renderTabs();
   ({ bron: vBron, xizmat: vXizmat, trend: vTrend, taklif: vTaklif, ish: vIsh, stilist: vStilist, salon: vSalon })[A.tab]();
+  if (A.store.seedStarter && !A.d.services.length && !A.d.settings.hours) {
+    $('#app').insertAdjacentHTML('afterbegin', `<div class="card starter"><h2>Sayt hali bo‘sh</h2>
+      <p class="sub">Boshlash uchun 15 ta namuna xizmat (narxlari bilan), 4 ta trend obraz, ish vaqti va 2 ta taklif (o‘chiq holda) qo‘shilsinmi? Keyin hammasini o‘zingiz tahrirlaysiz yoki o‘chirasiz. Salon nomi va stilistlarni «Salon» va «Stilistlar» bo‘limida kiritasiz.</p>
+      <button class="btn" data-act="starter">Namuna ma’lumotlarni qo‘shish</button></div>`);
+  }
 }
 
 // ---------------- bronlar ----------------
@@ -332,6 +337,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'mNoPhoto') { $('#mPhoto').value = ''; $('#mPrev').innerHTML = '<span class="sub" style="margin:0">rasm yo‘q</span>'; el.remove(); return; }
   const del = { delSvc: ['services', 'Xizmat o‘chirildi'], delOffer: ['offers', 'Taklif o‘chirildi'], delMaster: ['masters', 'Stilist o‘chirildi'] }[act];
   if (del) { if (!confirmIn(el, 'Rostdan o‘chirilsinmi?')) return; try { await A.store.remove(del[0], el.closest('form').dataset.id); closeSheet(); toast(del[1]); } catch (x) { fail(x); } return; }
+  if (act === 'starter') { el.disabled = true; try { await A.store.seedStarter(); toast('Namuna qo‘shildi — endi salon nomini kiriting'); A.tab = 'salon'; render(); } catch (x) { el.disabled = false; fail(x); } return; }
   if (act === 'reset') { if (!confirmIn(el, 'Hammasi namuna holatiga qaytsinmi?')) return; await A.store.reset(); toast('Namuna ma’lumotlar tiklandi'); }
 });
 // Ikki marta bosib tasdiqlash (brauzer oynasisiz)
