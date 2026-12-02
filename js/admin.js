@@ -1,7 +1,8 @@
 import { CATS, DAYS, tr } from './i18n.js';
-import { $, $$, esc, uid, money, durText, dkey, addDays, dateText, toMin, toHM, phoneFmt, phoneDigits, telHref, shrinkImage, isImg } from './util.js';
+import { $, $$, esc, uid, money, durText, dkey, addDays, dateText, toMin, toHM, phoneFmt, phoneDigits, telHref, shrinkImage, isImg, trendStats, comboSuggestions } from './util.js';
 import { getStore } from './store.js';
 import { LOOK_TYPES, HAIRSTYLES, SHADES } from './model.js';
+import { HAIR_COLORS, SKIN_TONES } from './model3d.js';
 
 const A = { store: null, user: null, owner: false, tab: 'bron', d: { settings: {}, services: [], masters: [], offers: [], works: [] }, bookings: [], bf: 'yangi', seen: null, signup: false, err: '' };
 const catName = (id) => (CATS.find((c) => c.id === id) || { uz: id }).uz;
@@ -40,7 +41,7 @@ async function doLogin() {
 }
 
 // ---------------- asosiy ----------------
-const TABS = [['bron', 'Bronlar'], ['xizmat', 'Xizmatlar'], ['taklif', 'Takliflar'], ['ish', 'Ishlar (rasmlar)'], ['stilist', 'Stilistlar'], ['salon', 'Salon']];
+const TABS = [['bron', 'Bronlar'], ['xizmat', 'Xizmatlar'], ['trend', 'Trend va 3D model'], ['taklif', 'Takliflar'], ['ish', 'Ishlar (rasmlar)'], ['stilist', 'Stilistlar'], ['salon', 'Salon']];
 function renderTabs() {
   const n = A.bookings.filter((b) => b.status === 'yangi').length; $('#tabs').hidden = false; $('#logout').hidden = A.store.mode === 'demo';
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${A.tab === k ? 'on' : ''}">${l}${k === 'bron' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join('');
@@ -50,7 +51,7 @@ function renderTabs() {
 function render() {
   if (!A.user || !A.owner) return renderLogin();
   renderTabs();
-  ({ bron: vBron, xizmat: vXizmat, taklif: vTaklif, ish: vIsh, stilist: vStilist, salon: vSalon })[A.tab]();
+  ({ bron: vBron, xizmat: vXizmat, trend: vTrend, taklif: vTaklif, ish: vIsh, stilist: vStilist, salon: vSalon })[A.tab]();
 }
 
 // ---------------- bronlar ----------------
@@ -126,6 +127,49 @@ async function saveSvc(f) {
   const old = svcById(f.dataset.id) || {};
   const s = { ...old, cat: $('#sCat').value, name: { uz: $('#sUz').value.trim(), ru: $('#sRu').value.trim() }, price, dur: Number($('#sDur').value), from: $('#sFrom').checked, look, on: $('#sOn').checked, order: old.order || Date.now() };
   try { await A.store.save('services', f.dataset.id, s); closeSheet(); toast('Xizmat saqlandi'); } catch (e) { fail(e); }
+}
+
+// ---------------- trendlar va 3D model ----------------
+const styleName = (id) => (HAIRSTYLES.find((h) => h.id === id) || {}).uz || '';
+const hairName = (hex) => (HAIR_COLORS.find((h) => h.hex === hex) || {}).uz || hex;
+function vTrend() {
+  const st = A.d.settings; const m = st.model || {}; const list = trendStats(A.bookings, st.trends || []);
+  const sug = comboSuggestions(A.bookings).filter((c) => !(st.trends || []).some((x) => [...(x.svcIds || [])].sort().join('|') === c.svcIds.join('|')) && c.svcIds.every((id) => svcById(id)));
+  $('#app').innerHTML = `<div class="ahead"><h1>Trend obrazlar va 3D model</h1><button class="btn" data-act="newTrend">Yangi trend</button></div>
+    <p class="sub" style="margin:-6px 0 16px">Trendlar saytning bosh qismida 3D modelda navbat bilan ko‘rsatiladi, “Hozir ko‘p tanlanayotgan obrazlar” bo‘limida va yugurib turuvchi lentada chiqadi. Foizlar oxirgi 60 kundagi bronlardan avtomatik hisoblanadi.</p>
+    ${list.length ? `<div class="list">${list.map((x) => `<button type="button" class="row ${x.on === false ? 'off' : ''}" data-trend="${esc(x.id)}"><span><b>${esc(tr(x.title) || 'Nomsiz trend')}</b>
+      <small>${(x.svcIds || []).map((id) => esc(tr((svcById(id) || {}).name))).filter(Boolean).join(' + ')}${x.hairstyle ? ' · ' + esc(styleName(x.hairstyle)) : ''}${x.hair ? ' · ' + esc(hairName(x.hair)) : ''}${x.on === false ? ' · yashirilgan' : ''}</small></span>
+      <b>${x.total ? `${x.pct}%<small style="display:block;text-align:right">${x.count} / ${x.total} bron</small>` : '—'}</b></button>`).join('')}</div>`
+      : '<div class="empty-box card">Hali trend yo‘q. “Yangi trend” tugmasini bosing yoki pastdagi tavsiyalardan qo‘shing.</div>'}
+    ${list.length ? '<p style="margin:12px 0 0"><button class="btn btn-soft btn-sm" data-act="recalc">Foizlarni bronlardan qayta hisoblash</button></p>' : ''}
+    <h2 class="grp" style="margin-top:28px">Bronlar asosida tavsiya</h2>
+    ${sug.length ? `<div class="list">${sug.map((c, i) => `<div class="row" style="cursor:default"><span><b>${c.svcIds.map((id) => esc(tr(svcById(id).name))).join(' + ')}</b><small>${c.count} marta birga tanlangan</small></span><button type="button" class="btn btn-sm" data-sug="${i}">Trend qilish</button></div>`).join('')}</div>`
+      : '<p class="sub">Hozircha takrorlanadigan xizmatlar to‘plami yo‘q. Bronlar ko‘paygan sari bu yerda tavsiyalar chiqadi.</p>'}
+    <form id="modelForm" class="card" style="margin-top:28px;display:grid;gap:6px"><h2 class="grp" style="margin:0 0 6px">3D model sozlamalari</h2>
+      <label class="chk"><input type="checkbox" id="mdHero" ${m.hero3d !== false ? 'checked' : ''}> Bosh qismda 3D model va trendlar animatsiyasi ko‘rinsin</label>
+      <div class="two"><div class="field"><label for="mdStyle">Boshlang‘ich soch turmagi</label><select id="mdStyle">${HAIRSTYLES.map((h) => `<option value="${h.id}" ${(m.style || 'long') === h.id ? 'selected' : ''}>${esc(h.uz)}</option>`).join('')}</select></div>
+      <div class="field"><label for="mdSlide">Trend almashish tezligi</label><select id="mdSlide">${[4, 6, 8, 10].map((x) => `<option value="${x}" ${Number(m.slide || 6) === x ? 'selected' : ''}>har ${x} soniyada</option>`).join('')}</select></div></div>
+      <div><button class="btn" type="submit">Saqlash</button></div></form>`;
+  A.sug = sug;
+}
+function trendForm(x, pre) {
+  const n = !x; x = x || { id: uid(), title: { uz: '', ru: '' }, svcIds: pre || [], hairstyle: '', hair: '', skinTone: '', on: true };
+  openSheet(`<form id="trendForm" data-id="${esc(x.id)}" data-new="${n ? 1 : ''}"><h2>${n ? 'Yangi trend' : 'Trendni tahrirlash'}</h2>
+    <div class="two"><div class="field"><label for="tUz">Nomi (o‘zbekcha)</label><input id="tUz" maxlength="50" value="${esc(tr(x.title))}" placeholder="Masalan: Kechki obraz"></div><div class="field"><label for="tRu">Nomi (ruscha)</label><input id="tRu" maxlength="50" value="${esc(x.title && x.title.ru || '')}"></div></div>
+    <div class="field"><label>Obrazga kiradigan xizmatlar</label><div class="checks">${A.d.services.map((s) => `<label class="chk"><input type="checkbox" name="tSvc" value="${esc(s.id)}" ${(x.svcIds || []).includes(s.id) ? 'checked' : ''}> ${esc(tr(s.name))}</label>`).join('')}</div></div>
+    <div class="two"><div class="field"><label for="tStyle">Modeldagi soch turmagi</label><select id="tStyle"><option value="">Xizmatga qarab</option>${HAIRSTYLES.map((h) => `<option value="${h.id}" ${x.hairstyle === h.id ? 'selected' : ''}>${esc(h.uz)}</option>`).join('')}</select></div>
+    <div class="field"><label for="tSkin">Teri rangi</label><select id="tSkin">${SKIN_TONES.map((k) => `<option value="${k.id}" ${(x.skinTone || '') === k.id ? 'selected' : ''}>${esc(k.uz)}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Soch rangi</label><div class="swp">${HAIR_COLORS.map((h) => `<button type="button" data-thair="${h.hex}" title="${esc(h.uz)}" aria-label="${esc(h.uz)}" style="background:${h.hex || 'conic-gradient(#2c1a14 0 25%,#a87a52 0 50%,#d6bd92 0 75%,#6b2236 0)'}" class="${(x.hair || '') === h.hex ? 'on' : ''}"></button>`).join('')}</div><input type="hidden" id="tHair" value="${esc(x.hair || '')}"></div>
+    <label class="chk"><input type="checkbox" id="tOn" ${x.on !== false ? 'checked' : ''}> Saytda ko‘rinsin</label>
+    <div class="foot2">${n ? '' : '<button type="button" class="btn btn-danger" data-act="delTrend">O‘chirish</button>'}<div class="r"><button type="button" class="btn btn-ghost" data-act="close">Bekor</button><button class="btn" type="submit">Saqlash</button></div></div></form>`);
+}
+async function saveTrends(list) { await A.store.saveSettings({ trends: trendStats(A.bookings, list).map(({ count, total, ...r }) => r) }); }
+async function saveTrend(f) {
+  const ids = $$('input[name=tSvc]:checked').map((i) => i.value); if (!ids.length) return toast('Kamida bitta xizmat belgilang');
+  const x = { id: f.dataset.id, title: { uz: $('#tUz').value.trim(), ru: $('#tRu').value.trim() }, svcIds: ids, hairstyle: $('#tStyle').value, hair: $('#tHair').value, skinTone: $('#tSkin').value, on: $('#tOn').checked };
+  const list = (A.d.settings.trends || []).filter((t) => t.id !== x.id); const i = (A.d.settings.trends || []).findIndex((t) => t.id === x.id);
+  if (i >= 0) list.splice(i, 0, x); else list.push(x);
+  try { await saveTrends(list); closeSheet(); toast('Trend saqlandi — saytda yangilandi'); } catch (e) { fail(e); }
 }
 
 // ---------------- takliflar ----------------
@@ -270,6 +314,9 @@ document.addEventListener('click', async (e) => {
   if (d.offer) return offerForm(A.d.offers.find((o) => o.id === d.offer));
   if (d.master) return masterForm(A.d.masters.find((m) => m.id === d.master));
   if (d.wedit) return workForm(A.d.works.find((w) => w.id === d.wedit));
+  if (d.trend) return trendForm((A.d.settings.trends || []).find((x) => x.id === d.trend));
+  if (d.sug) { const c = (A.sug || [])[Number(d.sug)]; if (c) trendForm(null, c.svcIds); return; }
+  if ('thair' in d) { $$('[data-thair]').forEach((b) => b.classList.toggle('on', b === el)); $('#tHair').value = d.thair; return; }
   if (d.wdel) { if (confirmIn(el, 'Rasm o‘chirilsinmi?')) { try { await A.store.remove('works', d.wdel); toast('Rasm o‘chirildi'); } catch (x) { fail(x); } } return; }
   if (d.sw) { $$('.swp button').forEach((b) => b.classList.toggle('on', b === el)); $('#sColor').value = d.sw; return; }
   const act = d.act; if (!act) return;
@@ -279,6 +326,9 @@ document.addEventListener('click', async (e) => {
   if (act === 'newSvc') return svcForm(null);
   if (act === 'newOffer') return offerForm(null);
   if (act === 'newMaster') return masterForm(null);
+  if (act === 'newTrend') return trendForm(null);
+  if (act === 'recalc') { try { await saveTrends(A.d.settings.trends || []); toast('Foizlar yangilandi'); } catch (x) { fail(x); } return; }
+  if (act === 'delTrend') { if (!confirmIn(el, 'Rostdan o‘chirilsinmi?')) return; try { await saveTrends((A.d.settings.trends || []).filter((x) => x.id !== el.closest('form').dataset.id)); closeSheet(); toast('Trend o‘chirildi'); } catch (x) { fail(x); } return; }
   if (act === 'mNoPhoto') { $('#mPhoto').value = ''; $('#mPrev').innerHTML = '<span class="sub" style="margin:0">rasm yo‘q</span>'; el.remove(); return; }
   const del = { delSvc: ['services', 'Xizmat o‘chirildi'], delOffer: ['offers', 'Taklif o‘chirildi'], delMaster: ['masters', 'Stilist o‘chirildi'] }[act];
   if (del) { if (!confirmIn(el, 'Rostdan o‘chirilsinmi?')) return; try { await A.store.remove(del[0], el.closest('form').dataset.id); closeSheet(); toast(del[1]); } catch (x) { fail(x); } return; }
@@ -294,6 +344,8 @@ document.addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target;
   if (f.id === 'loginForm') doLogin(); else if (f.id === 'svcForm') saveSvc(f); else if (f.id === 'offerForm') saveOffer(f);
   else if (f.id === 'masterForm') saveMaster(f); else if (f.id === 'salonForm') saveSalon();
+  else if (f.id === 'trendForm') saveTrend(f);
+  else if (f.id === 'modelForm') A.store.saveSettings({ model: { hero3d: $('#mdHero').checked, style: $('#mdStyle').value, slide: Number($('#mdSlide').value) } }).then(() => toast('Saqlandi — saytda yangilandi'), fail);
   else if (f.id === 'workForm') { const w = A.d.works.find((x) => x.id === f.dataset.id); A.store.save('works', w.id, { ...w, cat: $('#weCat').value, caption: { uz: $('#weUz').value.trim(), ru: $('#weRu').value.trim() } }).then(() => { closeSheet(); toast('Saqlandi'); }, fail); }
 });
 document.addEventListener('change', async (e) => {
@@ -319,6 +371,8 @@ getStore().then((st) => {
     A.user = u; A.owner = own; if (unB) { unB(); unB = null; } if (unP) { unP(); unP = null; }
     if (u && own) {
       unP = st.onPublic((d) => { A.d = { settings: d.settings || {}, services: d.services || [], masters: d.masters || [], offers: d.offers || [], works: d.works || [] }; if (!$('#sheet').open && A.tab !== 'salon') render(); else renderTabs(); });
+      // kirishda bir marta: trend foizlarini bronlar bo‘yicha yangilash
+      setTimeout(() => { const tl = A.d.settings.trends || []; if (!tl.length) return; const fresh = trendStats(A.bookings, tl); if (fresh.some((x, i) => Math.abs((x.pct || 0) - (tl[i].pct || 0)) >= 1)) saveTrends(tl).catch(() => {}); }, 4000);
       unB = st.onBookings((list) => {
         const ids = new Set(list.map((b) => b.id));
         if (A.seen) { const fresh = list.filter((b) => !A.seen.has(b.id) && b.status === 'yangi'); if (fresh.length) { toast(`Yangi bron: ${fresh[0].name}, ${dateText(fresh[0].date, 'uz', false)} ${fresh[0].time}`); ding(); } }

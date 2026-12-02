@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Prata&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="demo" class="demo" hidden></div>
@@ -33,16 +34,32 @@
     <div class="mirror" id="mirror">
       <div class="bulbs" id="bulbs" aria-hidden="true"></div>
       <div class="glass">
-        <p class="kicker" id="heroTag">Go‘zallik saloni</p>
-        <h1 class="name" id="heroName">Go‘zallik saloni</h1>
-        <p class="about" id="heroAbout"></p>
-        <div class="hero-cta">
-          <a class="btn" href="#katalog" data-t="bookOnline">Onlayn yozilish</a>
-          <a class="btn btn-ghost" id="heroCall" href="#aloqa" data-t="call">Qo‘ng‘iroq qilish</a>
+        <div class="stage" id="heroModel" aria-hidden="true"></div>
+        <div class="trend-chip" id="trendChip" hidden></div>
+        <div class="glass-text">
+          <p class="kicker" id="heroTag">Go‘zallik saloni</p>
+          <h1 class="name" id="heroName">Go‘zallik saloni</h1>
         </div>
       </div>
     </div>
     <div class="hero-side hero-r" id="heroR"></div>
+    <div class="hero-foot">
+      <p class="about" id="heroAbout"></p>
+      <div class="hero-cta">
+        <a class="btn" href="#katalog" data-t="bookOnline">Onlayn yozilish</a>
+        <a class="btn btn-ghost" id="heroCall" href="#aloqa" data-t="call">Qo‘ng‘iroq qilish</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker" id="ticker" hidden aria-hidden="true"><div class="tk-track" id="tkTrack"></div></div>
+
+  <section class="band trends" id="trendlar" hidden>
+    <div class="wrap">
+      <h2 class="h2" data-t="trendsTitle">Hozir ko‘p tanlanayotgan obrazlar</h2>
+      <p class="lead" data-t="trendsLead"></p>
+      <div class="trend-grid" id="trends"></div>
+    </div>
   </section>
 
   <section class="band offers" id="takliflar" hidden>
@@ -63,7 +80,8 @@
         <div id="catalog" class="catalog"></div>
       </div>
       <aside class="calc" id="calc" aria-live="polite">
-        <div class="calc-mirror" id="calcMirror"><div class="model" id="model"></div></div>
+        <div class="calc-mirror" id="calcMirror"><div class="model" id="model"></div><div class="stage" id="calcStage"></div><div class="m3-load" id="m3load" hidden></div><span class="rot-hint" id="rotHint" hidden></span></div>
+        <div class="look-ctl" id="lookCtl" hidden></div>
         <p class="calc-cap" data-t="calcEmpty"></p>
         <div class="calc-body" id="calcBody"></div>
       </aside>
@@ -105,7 +123,7 @@
 </main>
 
 <footer class="foot">
-  <div class="wrap foot-in"><span id="footName"></span><a href="admin.html" class="foot-admin" data-t="admin">Admin</a></div>
+  <div class="wrap foot-in"><span id="footName"></span><span class="credit" data-t="credit"></span><a href="admin.html" class="foot-admin" data-t="admin">Admin</a></div>
 </footer>
 
 <div class="bar" id="bar" hidden></div>

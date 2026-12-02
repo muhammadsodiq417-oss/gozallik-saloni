@@ -1,8 +1,8 @@
 // Ma’lumot qatlami: Firebase (haqiqiy) yoki DEMO (shu brauzerda, localStorage)
 import { FIREBASE_CONFIG } from './config.js';
-import { uid, dkey, addDays } from './util.js';
+import { uid, dkey, addDays, trendStats } from './util.js';
 
-const KEY = 'salon-demo-v1';
+const KEY = 'salon-demo-v2';
 const PUBLIC = ['services', 'masters', 'offers', 'works'];
 
 // ---------------- Namuna ma’lumot (faqat DEMO rejim uchun) ----------------
@@ -27,6 +27,23 @@ export function demoSeed() {
     s('spa', 'Yuz va bo‘yin massaji', 'Массаж лица и шеи', 130000, 45, { type: 'skin', color: '#ffe0d6' }),
   ];
   const id = (i) => services[i].id;
+  // namuna trendlar va o‘tgan bronlar (faqat DEMO — foizlar shu bronlardan hisoblanadi)
+  const trends = [
+    { id: uid(), title: { uz: 'Kechki obraz', ru: 'Вечерний образ' }, svcIds: [id(11), id(2), id(12)], hairstyle: 'updo', hair: '', skinTone: '', on: true },
+    { id: uid(), title: { uz: 'Tabiiy nafosat', ru: 'Естественная красота' }, svcIds: [id(10), id(3), id(8)], hairstyle: 'waves', hair: '#a87a52', skinTone: '', on: true },
+    { id: uid(), title: { uz: 'Yorqin nigoh', ru: 'Выразительный взгляд' }, svcIds: [id(9), id(8), id(13)], hairstyle: 'long', hair: '', skinTone: '', on: true },
+    { id: uid(), title: { uz: 'Yangi rang', ru: 'Новый цвет' }, svcIds: [id(1), id(0)], hairstyle: 'bob', hair: '#6b2236', skinTone: '', on: true },
+  ];
+  const combos = [[11, 2, 12], [11, 2, 12], [11, 2, 12, 4], [10, 3, 8], [10, 3, 8], [9, 8, 13], [9, 8], [1, 0], [4], [6], [5], [9, 8, 13], [11, 12], [10, 3, 8, 4], [1, 0, 3]];
+  const names = ['Malika', 'Nilufar', 'Zebo', 'Kamola', 'Dildora', 'Sabina', 'Feruza', 'Gulnoza', 'Shahlo', 'Mohira'];
+  const bookings = []; let k = 0;
+  for (let d = 2; d <= 40; d += 1) {
+    const c = combos[(d * 7) % combos.length]; if (d % 3 === 0) continue;
+    const list = c.map((i) => services[i]); const bid = uid();
+    bookings.push({ id: bid, svcIds: list.map((x) => x.id), items: list.map((x) => ({ id: x.id, name: x.name.uz, price: x.price })), master: '', masterName: '',
+      date: dkey(addDays(new Date(), -d)), time: ['10:00', '12:30', '15:00', '17:30'][d % 4], dur: list.reduce((a, x) => a + x.dur, 0), sub: 0, disc: 0,
+      total: list.reduce((a, x) => a + x.price, 0), name: names[k++ % names.length], phone: '+998900000000', note: '', look: '', lang: 'uz', status: 'bajarildi', at: Date.now() - d * 864e5 });
+  }
   return {
     settings: {
       name: 'Nafosat', tagline: { uz: 'Go‘zallik saloni', ru: 'Салон красоты' },
@@ -34,6 +51,8 @@ export function demoSeed() {
       address: { uz: 'Farg‘ona shahri', ru: 'г. Фергана' }, phone: '', instagram: '', mapUrl: '',
       hours: [H('10:00', '18:00', true), H('09:00', '20:00'), H('09:00', '20:00'), H('09:00', '20:00'), H('09:00', '20:00'), H('09:00', '20:00'), H('10:00', '19:00')],
       step: 30, horizon: 14,
+      model: { hero3d: true, style: 'long', slide: 6 },
+      trends: trendStats(bookings, trends),
     },
     services,
     masters: [
@@ -45,7 +64,7 @@ export function demoSeed() {
       { id: uid(), title: { uz: 'Kelin obrazi', ru: 'Образ невесты' }, text: { uz: 'Pricheska, kechki makiyaj va manikyur bitta tashrifda.', ru: 'Причёска, вечерний макияж и маникюр за один визит.' }, svcIds: [id(2), id(11), id(4)], price: 560000, until: dkey(addDays(new Date(), 30)), on: true },
       { id: uid(), title: { uz: 'Nigoh', ru: 'Выразительный взгляд' }, text: { uz: 'Qosh shakli va kiprik o‘stirish birga — arzonroq.', ru: 'Брови и наращивание ресниц вместе — выгоднее.' }, svcIds: [id(8), id(9)], price: 235000, until: '', on: true },
     ],
-    works: [], bookings: [], busy: [],
+    works: [], bookings, busy: [],
   };
 }
 

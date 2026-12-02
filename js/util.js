@@ -93,3 +93,22 @@ export function shrinkImage(file, max = 1000, q = 0.8) {
   });
 }
 export const isImg = (v) => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v);
+
+// Trendlar foizi: oxirgi `days` kundagi (bekor qilinmagan) bronlarning necha foizida trenddagi hamma xizmat bor
+export function trendStats(bookings, trends, days = 60) {
+  const from = dkey(addDays(new Date(), -days));
+  const list = (bookings || []).filter((b) => b.status !== 'bekor' && b.date >= from);
+  const n = list.length;
+  return (trends || []).map((tr) => {
+    const k = n ? list.filter((b) => (tr.svcIds || []).length && tr.svcIds.every((id) => (b.svcIds || []).includes(id))).length : 0;
+    return { ...tr, pct: n ? Math.round((k / n) * 1000) / 10 : 0, count: k, total: n };
+  });
+}
+// Bronlardan eng ko‘p uchraydigan xizmatlar to‘plami (kamida 2 ta xizmat, kamida 2 marta)
+export function comboSuggestions(bookings, days = 60, limit = 5) {
+  const from = dkey(addDays(new Date(), -days)); const m = new Map();
+  (bookings || []).filter((b) => b.status !== 'bekor' && b.date >= from && (b.svcIds || []).length >= 2).forEach((b) => {
+    const k = [...b.svcIds].sort().join('|'); m.set(k, (m.get(k) || 0) + 1);
+  });
+  return [...m.entries()].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([k, c]) => ({ svcIds: k.split('|'), count: c }));
+}

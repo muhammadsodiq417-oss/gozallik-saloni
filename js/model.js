@@ -18,7 +18,10 @@ export const HAIRSTYLES = [
   { id: 'waves', uz: 'To‘lqinli', ru: 'Локоны' },
   { id: 'bob', uz: 'Kalta (kare)', ru: 'Каре' },
   { id: 'updo', uz: 'Yig‘ma (pricheska)', ru: 'Собранная причёска' },
+  { id: 'ponytail', uz: 'Dumcha (ot dumi)', ru: 'Хвост' },
+  { id: 'short', uz: 'Qisqa (piksi)', ru: 'Короткая (пикси)' },
 ];
+const SVG_STYLE = { ponytail: 'updo', short: 'bob' };
 // Mijoz sinab ko‘radigan ranglar
 export const SHADES = {
   lips: [['#b3264b', 'malina', 'малиновый'], ['#d0506a', 'pushti', 'розовый'], ['#8e1c3b', 'vishnya', 'вишнёвый'], ['#c97a6d', 'nude', 'нюд'], ['#c0392b', 'qizil', 'красный']],
@@ -62,7 +65,7 @@ const strands = (style, c) => {
 };
 
 function layerBack(L, u) {
-  const style = L.hairstyle || 'long', c = L.hair || HAIR0;
+  const style = SVG_STYLE[L.hairstyle] || L.hairstyle || 'long', c = L.hair || HAIR0;
   const bun = style === 'updo' ? `<circle cx="200" cy="66" r="40" fill="url(#hb${u})"/><path d="M172,62 C182,44 214,40 226,58 C216,52 190,52 180,70" stroke="${shade(c, 0.3)}" stroke-width="2" fill="none" opacity=".6"/>` : '';
   const wave = style === 'waves' ? `<path d="M92,300 C104,330 88,360 98,392" stroke="${shade(c, 0.3)}" stroke-width="2" fill="none" opacity=".45"/><path d="M308,300 C296,330 312,360 302,392" stroke="${shade(c, 0.3)}" stroke-width="2" fill="none" opacity=".45"/>` : '';
   return `<svg viewBox="0 0 400 520" aria-hidden="true"><defs>${hairDefs('hb' + u, c)}</defs>${bun}<path d="${BACK[style]}" fill="url(#hb${u})"/>${wave}</svg>`;
@@ -124,7 +127,7 @@ function layerFeatures(L) {
   </svg>`;
 }
 function layerFront(L, u) {
-  const style = L.hairstyle || 'long', c = L.hair || HAIR0;
+  const style = SVG_STYLE[L.hairstyle] || L.hairstyle || 'long', c = L.hair || HAIR0;
   return `<svg viewBox="0 0 400 520" aria-hidden="true"><defs>${hairDefs('hf' + u, c)}</defs><path d="${FRONT[style]}" fill="url(#hf${u})"/>${strands(style, c)}</svg>`;
 }
 function layerHand(L) {
@@ -180,6 +183,9 @@ export function lookFrom(services, over = {}) {
     else if (k.type === 'skin') L.skin = k.color || '#ffe0d6';
     else L[k.type] = over[k.type] || k.color || (SHADES[k.type] || [[null]])[0][0];
   });
+  if (over.hairstyle) L.hairstyle = over.hairstyle;
+  if (over.hairColor) L.hair = over.hairColor;
+  if (over.skinTone) L.skinTone = over.skinTone;
   return L;
 }
 export const lookTypeName = (id, lang) => { const t = LOOK_TYPES.find((x) => x.id === id); return t ? t[lang] : id; };

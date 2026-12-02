@@ -3,7 +3,8 @@
 O‘zbek va rus tilidagi sayt. Ichida:
 - narxlar katalogi: xizmatlar yo‘nalishlar bo‘yicha guruhlangan, mijoz bir nechtasini belgilaydi;
 - jami narx, vaqt va taklif chegirmasini avtomatik hisoblovchi kalkulyator;
-- tanlangan xizmat natijasini ko‘rsatuvchi model yuzi (lab, ko‘z soyasi, qosh, kiprik, upa, soch rangi va turmagi, tirnoq), mijoz rangini o‘zi sinab ko‘rishi mumkin;
+- realistik 3D model (aylantiriladi): tanlangan xizmat natijasi (lab, ko‘z soyasi, qosh, kiprik, upa), 6 xil soch turmagi, soch va teri rangi;
+- trend obrazlar: bosh qismdagi ko‘zguda navbat bilan ko‘rsatiladi, foizlari bronlardan hisoblanadi;
 - takliflar;
 - qilingan ishlar galereyasi;
 - stilistlar ro‘yxati;
@@ -26,3 +27,6 @@ O‘zbek va rus tilidagi sayt. Ichida:
 8. Authentication → Settings → Authorized domains ro‘yxatiga sayt domenini qo‘shing.
 
 Rasmlar Firestore'ga kichraytirilgan holda yoziladi, shuning uchun pullik Storage kerak emas.
+
+## 3D modellar
+`models/` papkasidagi boshlar Microsoft Rocketbox kutubxonasidan olingan (MIT litsenziya, `models/LICENSE-ROCKETBOX.txt`). Tijoratda bepul ishlatish mumkin.

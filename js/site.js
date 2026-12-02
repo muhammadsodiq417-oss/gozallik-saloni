@@ -1,12 +1,13 @@
 import { T, CATS, DAYS, DAYS_SHORT, getLang, setLangStore, tr } from './i18n.js';
 import { $, $$, esc, money, durText, dkey, addDays, fromKey, dateText, dayHours, toMin, mastersFor, slotsFor, phoneDigits, phoneFmt, telHref, instaHref, instaName, safeUrl, isImg } from './util.js';
 import { getStore } from './store.js';
-import { renderModel, attachTilt, lookFrom, SHADES, LOOK_TYPES, shadeName, styleName } from './model.js';
+import { renderModel, attachTilt, lookFrom, SHADES, LOOK_TYPES, HAIRSTYLES, shadeName, styleName } from './model.js';
+import { createViewer, SKIN_TONES, HAIR_COLORS } from './model3d.js';
 
 const S = {
   lang: getLang(), store: null,
   d: { settings: {}, services: [], masters: [], offers: [], works: [] }, busy: [],
-  sel: [], over: {}, cat: 'all', wcat: 'all',
+  sel: [], over: {}, cat: 'all', wcat: 'all', trendI: 0, lockHero: 0,
   master: '', day: '', time: '', name: '', phone: '', note: '', err: '', sending: false, done: null,
 };
 const t = (k) => T[S.lang][k] || T.uz[k] || k;
@@ -109,14 +110,16 @@ const lookLabel = (lk) => { const ty = LOOK_TYPES.find((x) => x.id === lk.type);
 let lastLook = '';
 function renderCalc() {
   const tt = totals(); const L = lookFrom(tt.list, S.over); const key = JSON.stringify(L);
-  $('#calc').classList.toggle('empty', !tt.list.length);
-  if (key !== lastLook) { lastLook = key; renderModel($('#model'), L); }
+  $('#calc').classList.toggle('empty', !tt.list.length && !Object.keys(S.over).length);
+  if (key !== lastLook) { lastLook = key; if (V) { if (where === 'calc') V.setLook(L); } else renderModel($('#model'), L); }
+  renderLookCtl(L);
   const types = [...new Set(tt.list.map((s) => s.look && s.look.type).filter((x) => x && SHADES[x]))];
   const sw = types.map((ty) => { const cur = (L[ty] || '').toLowerCase(); const lt = LOOK_TYPES.find((x) => x.id === ty);
     return `<div class="swrow"><span>${esc(lt ? lt[S.lang] : ty)}</span><div class="sw">${SHADES[ty].map(([hex, uz, ru]) => `<button type="button" data-shade="${ty}" data-hex="${hex}" class="${cur === hex.toLowerCase() ? 'on' : ''}" style="background:${hex}" aria-label="${esc(S.lang === 'ru' ? ru : uz)}" title="${esc(S.lang === 'ru' ? ru : uz)}"></button>`).join('')}</div></div>`; }).join('');
   $('#calcBody').innerHTML = `<h3>${esc(t('calcTitle'))}</h3>
     ${tt.list.length ? `<div class="picked">${tt.list.map((s) => `<span class="pick">${esc(tr(s.name, S.lang))}<button type="button" data-unsel="${esc(s.id)}" aria-label="${esc(t('remove'))}">×</button></span>`).join('')}</div>` : `<p class="note">${esc(t('calcEmpty'))}</p>`}
     ${sw ? `<div class="swrow" style="gap:10px"><span style="color:var(--ink);font-weight:600">${esc(t('tryColor'))}</span>${sw}</div>` : ''}
+    ${L.nails ? `<div class="swrow"><span>${esc(t('nailsT'))}</span><div class="nails" style="--n:${esc(L.nails)}"><i></i><i></i><i></i><i></i><i></i></div></div>` : ''}
     <div class="sums">
       <div><span>${esc(t('subtotal'))} (${tt.list.length})</span><b>${esc(totalText(tt.sub, tt.from))}</b></div>
       <div><span>${esc(t('totalTime'))}</span><b>${esc(tt.dur ? durText(tt.dur, S.lang) : '—')}</b></div>
@@ -212,7 +215,12 @@ function renderBook() {
 }
 function lookText(tt) {
   const L = lookFrom(tt.list, S.over); const out = [];
-  Object.keys(L).forEach((k) => { if (k === 'hairstyle') out.push(`${LOOK_TYPES.find((x) => x.id === k)[S.lang]}: ${styleName(L[k], S.lang)}`); else if (SHADES[k] && shadeName(k, L[k], S.lang)) out.push(`${LOOK_TYPES.find((x) => x.id === k)[S.lang]}: ${shadeName(k, L[k], S.lang)}`); });
+  Object.keys(L).forEach((k) => {
+    if (k === 'hairstyle') out.push(`${LOOK_TYPES.find((x) => x.id === k)[S.lang]}: ${styleName(L[k], S.lang)}`);
+    else if (k === 'skinTone') { const st = SKIN_TONES.find((x) => x.id === L[k]); if (st) out.push(`${t('skinT')}: ${st[S.lang]}`); }
+    else if (k === 'hair' && HAIR_COLORS.some((h) => h.hex === L[k])) out.push(`${t('hairT')}: ${HAIR_COLORS.find((h) => h.hex === L[k])[S.lang]}`);
+    else if (SHADES[k] && shadeName(k, L[k], S.lang)) out.push(`${LOOK_TYPES.find((x) => x.id === k)[S.lang]}: ${shadeName(k, L[k], S.lang)}`);
+  });
   return out.join('; ');
 }
 function renderSum(tt) {
@@ -252,7 +260,90 @@ function renderContact() {
     <div><h3>${esc(t('hours'))}</h3><table class="hours"><tbody>${order.map((d) => { const h = (st.hours || [])[d] || {}; return `<tr class="${d === wd ? 'now' : ''}"><td>${esc(DAYS[S.lang][d])}</td><td>${h.off ? esc(t('dayOff')) : esc((h.open || '09:00') + '–' + (h.close || '20:00'))}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 
-function renderAll() { applyStatic(); if (S.store && S.store.mode === 'demo') $('#demo').textContent = t('demo'); renderHero(); renderOffers(); renderCatalog(); renderCalc(); renderWorks(); renderTeam(); renderBook(); renderContact(); }
+function renderAll() { applyStatic(); if (S.store && S.store.mode === 'demo') $('#demo').textContent = t('demo'); renderHero(); renderTrends(); renderOffers(); renderCatalog(); renderCalc(); renderWorks(); renderTeam(); renderBook(); renderContact(); }
+
+// ---------- trend obrazlar ----------
+const trends = () => ((S.d.settings.trends || []).filter((x) => x && x.on !== false && (x.svcIds || []).some((id) => { const s = svcById(id); return s && s.on !== false; })).slice().sort((a, b) => (b.pct || 0) - (a.pct || 0)));
+const trendSvcs = (tr) => (tr.svcIds || []).map(svcById).filter((s) => s && s.on !== false);
+const trendLook = (tr) => lookFrom(trendSvcs(tr), { hairstyle: tr.hairstyle || '', hairColor: tr.hair || '', skinTone: tr.skinTone || '' });
+const pctText = (p) => t('trendPct').replace('{p}', Math.round(p));
+function renderTrends() {
+  const list = trends(); $('#trendlar').hidden = !list.length; $('#ticker').hidden = !list.length;
+  if (!list.length) { $('#trendChip').hidden = true; return; }
+  $('#trends').innerHTML = list.map((tr, i) => {
+    const sv = trendSvcs(tr); const sum = sv.reduce((a, x) => a + (Number(x.price) || 0), 0); const L = trendLook(tr);
+    const dots = ['hair', 'lips', 'eyes', 'blush', 'nails'].filter((k) => L[k]).map((k) => `<i style="background:${esc(L[k])}"></i>`).join('');
+    return `<article class="trend ${S.trendI % list.length === i ? 'on' : ''}"><span class="rank" aria-hidden="true">${i + 1}</span>
+      <h3>${esc(tr2(tr.title) || sv.map((x) => tr2(x.name)).join(' + '))}</h3>
+      <p class="sv">${sv.map((x) => esc(tr2(x.name))).join(' · ')}${L.hairstyle ? ' · ' + esc(styleName(L.hairstyle, S.lang)) : ''}</p>
+      ${dots ? `<div class="dots">${dots}</div>` : ''}
+      ${tr.pct ? `<div class="pct"><small>${esc(pctText(tr.pct))}</small><div class="meter"><i style="--w:${Math.min(100, Math.max(4, tr.pct))}%"></i></div></div>` : ''}
+      <span class="tp">${esc(totalText(sum, sv.some((x) => x.from)))}</span>
+      <div class="acts"><button type="button" class="btn btn-ghost" data-ttry="${i}">${esc(t('trendTry'))}</button><button type="button" class="btn" data-tpick="${i}">${esc(t('trendPick'))}</button></div></article>`;
+  }).join('');
+  const items = list.map((tr) => `<span>${esc(tr2(tr.title) || trendSvcs(tr).map((x) => tr2(x.name)).join(' + '))}${tr.pct ? `<i>${Math.round(tr.pct)}%</i>` : ''}</span>`).join('');
+  $('#tkTrack').innerHTML = `<span>${esc(t('weekly'))}</span>` + items + `<span>${esc(t('weekly'))}</span>` + items;
+  heroTrend(false);
+}
+const tr2 = (v) => tr(v, S.lang);
+function heroTrend(animate = true) {
+  const list = trends(); const chip = $('#trendChip');
+  if (!list.length || !V || (S.d.settings.model || {}).hero3d === false) { chip.hidden = true; return; }
+  const i = S.trendI % list.length, x = list[i];
+  chip.hidden = false; chip.innerHTML = `<b>${esc(t('trendNow'))} ${i + 1}</b><span>${esc(tr2(x.title) || trendSvcs(x).map((s) => tr2(s.name)).join(' + '))}${x.pct ? ' · ' + Math.round(x.pct) + '%' : ''}</span>`;
+  if (animate) { chip.classList.remove('in'); void chip.offsetWidth; chip.classList.add('in'); }
+  $$('.trend').forEach((el, k) => el.classList.toggle('on', k === i));
+  if (where === 'hero') V.setLook(trendLook(x));
+}
+function applyTrend(i, pick) {
+  const x = trends()[i]; if (!x) return;
+  if (pick) { x.svcIds.forEach((id) => { if (!S.sel.includes(id) && svcById(id)) S.sel.push(id); }); }
+  S.over = { ...S.over, hairstyle: x.hairstyle || '', hairColor: x.hair || '', skinTone: x.skinTone || '' };
+  Object.keys(S.over).forEach((k) => { if (!S.over[k]) delete S.over[k]; });
+  S.done = null; renderOffers(); renderCatalog(); renderCalc(); renderBook();
+  if (!pick) { S.trendI = i; S.lockHero = Date.now() + 12000; heroTrend(); }
+}
+
+// ---------- obraz boshqaruvi (soch turmagi, soch va teri rangi) ----------
+function renderLookCtl(L) {
+  const box = $('#lookCtl'); box.hidden = false;
+  const cur = L.hairstyle || (S.d.settings.model || {}).style || 'long';
+  box.innerHTML = `<h3>${esc(t('makeLook'))}${Object.keys(S.over).length ? `<button type="button" data-lreset>${esc(t('reset'))}</button>` : ''}</h3>
+    <div class="ctl-row"><span>${esc(t('styleT'))}</span><div class="styles">${HAIRSTYLES.map((h) => `<button type="button" data-lstyle="${h.id}" class="${cur === h.id ? 'on' : ''}">${esc(h[S.lang])}</button>`).join('')}</div></div>
+    <div class="ctl-row"><span>${esc(t('hairT'))}</span><div class="sw">${HAIR_COLORS.map((h) => `<button type="button" data-lhair="${h.hex}" class="${(S.over.hairColor || '') === h.hex ? 'on' : ''} ${h.hex ? '' : 'none'}" style="background:${h.hex || '#fff'}" title="${esc(h[S.lang])}" aria-label="${esc(h[S.lang])}"></button>`).join('')}</div></div>
+    <div class="ctl-row"><span>${esc(t('skinT'))}</span><div class="sw">${SKIN_TONES.map((x) => `<button type="button" data-lskin="${x.id}" class="${(S.over.skinTone || '') === x.id ? 'on' : ''}" style="background:${x.hex}" title="${esc(x[S.lang])}" aria-label="${esc(x[S.lang])}"></button>`).join('')}</div></div>`;
+}
+
+// ---------- 3D model boshqaruvchisi: kanvas bosh qism va katalog oynasi orasida ko‘chadi ----------
+let V = null, where = '';
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const vis = { hero: 0, calc: 0 };
+function placeViewer() {
+  if (!V) return; const heroOn = (S.d.settings.model || {}).hero3d !== false;
+  const want = vis.calc > 0.15 || !heroOn ? 'calc' : vis.hero > 0.05 ? 'hero' : vis.calc > 0 ? 'calc' : where;
+  if (!want || want === where) return; where = want;
+  V.attach(want === 'hero' ? $('#heroModel') : $('#calcStage'));
+  if (want === 'hero') { const list = trends(); V.setLook(list.length ? trendLook(list[S.trendI % list.length]) : {}); }
+  else { lastLook = ''; renderCalc(); }
+}
+async function init3d() {
+  V = await createViewer({ reduce: REDUCE, defaultStyle: (S.d.settings.model || {}).style || 'long',
+    onLoading: (on) => { const el = $('#m3load'); el.textContent = t('modelLoading'); el.hidden = !on || where !== 'calc'; } });
+  if (!V) { $('#mirror').classList.add('no3d'); return; }
+  $('#calcMirror').classList.add('is3d'); const hint = $('#rotHint'); hint.textContent = t('rotateHint'); hint.hidden = false;
+  V.canvas.addEventListener('pointerdown', () => $('#calcMirror').classList.add('used'), { once: false });
+  const io = new IntersectionObserver((es) => { es.forEach((e) => { vis[e.target.id === 'heroModel' ? 'hero' : 'calc'] = e.isIntersecting ? e.intersectionRatio : 0; }); placeViewer(); }, { threshold: [0, 0.05, 0.15, 0.3, 0.6] });
+  io.observe($('#heroModel')); io.observe($('#calcStage'));
+  if ((S.d.settings.model || {}).hero3d === false) $('#mirror').classList.add('no3d');
+  heroTrend(false); placeViewer();
+  setTimeout(() => V.preload(['waves', 'updo', 'bob']), 6000);
+}
+setInterval(() => {
+  const list = trends(); if (!V || where !== 'hero' || list.length < 2 || Date.now() < S.lockHero || document.hidden) return;
+  S.trendI = (S.trendI + 1) % list.length; heroTrend();
+}, Math.max(3, Number((S.d.settings.model || {}).slide) || 6) * 1000);
+const trendsIO = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('seen'); trendsIO.unobserve(e.target); } }), { threshold: 0.25 });
+trendsIO.observe(document.getElementById('trendlar'));
 
 // ---------- hodisalar ----------
 function toggle(id) {
@@ -270,6 +361,12 @@ document.addEventListener('click', (e) => {
   if (d.lb) return openLb(lbI + Number(d.lb));
   if ('lbx' in d) return $('#lightbox').close();
   if (d.shade) { S.over[d.shade] = d.hex; renderCalc(); renderSum(totals()); return; }
+  if (d.lstyle) { S.over.hairstyle = d.lstyle; renderCalc(); renderSum(totals()); return; }
+  if ('lhair' in d) { if (d.lhair) S.over.hairColor = d.lhair; else delete S.over.hairColor; renderCalc(); renderSum(totals()); return; }
+  if ('lskin' in d) { if (d.lskin) S.over.skinTone = d.lskin; else delete S.over.skinTone; renderCalc(); renderSum(totals()); return; }
+  if ('lreset' in d) { S.over = {}; renderCalc(); renderSum(totals()); return; }
+  if (d.ttry) { applyTrend(Number(d.ttry), false); $('#hero').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' }); return; }
+  if (d.tpick) { applyTrend(Number(d.tpick), true); $('#katalog').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' }); toast(t('offerPicked')); return; }
   if (d.offer) {
     const o = S.d.offers.find((x) => x.id === d.offer); if (!o) return;
     const on = o.svcIds.every((id) => S.sel.includes(id));
@@ -299,7 +396,8 @@ applyStatic(); bulbs(); renderModel($('#model'), {}); attachTilt($('#calcMirror'
 getStore().then((st) => {
   S.store = st;
   if (st.mode === 'demo') { const dm = $('#demo'); dm.hidden = false; dm.textContent = t('demo'); }
-  st.onPublic((d) => { S.d = { settings: d.settings || {}, services: d.services || [], masters: d.masters || [], offers: d.offers || [], works: d.works || [] }; S.sel = S.sel.filter((id) => svcById(id)); renderAll(); if (st.mode === 'demo') $('#demo').textContent = t('demo'); });
+  let first = true;
+  st.onPublic((d) => { S.d = { settings: d.settings || {}, services: d.services || [], masters: d.masters || [], offers: d.offers || [], works: d.works || [] }; S.sel = S.sel.filter((id) => svcById(id)); renderAll(); if (st.mode === 'demo') $('#demo').textContent = t('demo'); if (first) { first = false; init3d(); } });
   st.onBusy(today(), (b) => { S.busy = b || []; renderBook(); });
 }).catch(() => { toast(t('errSend')); });
 setInterval(() => { renderHero(); }, 60000);
