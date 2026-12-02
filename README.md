@@ -28,5 +28,7 @@ O‘zbek va rus tilidagi sayt. Ichida:
 
 Rasmlar Firestore'ga kichraytirilgan holda yoziladi, shuning uchun pullik Storage kerak emas.
 
-## 3D modellar
-`models/` papkasidagi boshlar Microsoft Rocketbox kutubxonasidan olingan (MIT litsenziya, `models/LICENSE-ROCKETBOX.txt`). Tijoratda bepul ishlatish mumkin.
+## 3D model
+- Yuz va bosh: Microsoft Rocketbox kutubxonasidan (MIT litsenziya, `models/LICENSE-ROCKETBOX.txt`), tijoratda bepul. Bitta asos bosh (`models/base.*`), yuz teksturasi va quloqlari qayta ishlangan.
+- Soch: tayyor fayl emas — brauzerda `js/hair.js` o‘n minglab alohida tolani har bir turmak uchun o‘stiradi (bosh yuzasiga yopishadi, dastalarga yig‘iladi, to‘lqin/uchlari ichkariga qayrilgan), yorug‘lik — soch tolasiga xos Kajiya–Kay modeli. Hisoblash fon oqimida (`js/hair-worker.js`).
+- `models/base_field.bin` — soch chizig‘ining yumshoq zichlik maydoni, `models/base_sdf.bin` — tolalar bosh yuzasiga to‘qnashishi uchun masofa maydoni.
